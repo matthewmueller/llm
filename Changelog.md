@@ -1,3 +1,10 @@
+# 0.2.6 / 2026-07-23
+
+- modernize the package
+- add schema responses
+- skip ollama optional and skipped if OLLAMA_MODEL or OLLAMA_HOST is not set
+- minor cleanup to repl command
+
 # 0.2.5 / 2026-02-18
 
 - add support for getting usage and a /context summary in the llm cli
