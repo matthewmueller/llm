@@ -136,6 +136,12 @@ func (c *Client) Chat(ctx context.Context, req *llm.ChatRequest) iter.Seq2[*llm.
 			},
 		}
 
+		if req.Schema != nil {
+			params.Text = responses.ResponseTextConfigParam{
+				Format: responses.ResponseFormatTextConfigParamOfJSONSchema("response", req.Schema),
+			}
+		}
+
 		if len(tools) > 0 {
 			params.Tools = tools
 		}

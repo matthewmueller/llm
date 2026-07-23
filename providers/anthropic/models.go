@@ -12,12 +12,18 @@ import (
 // https://platform.claude.com/docs/en/about-claude/models/overview
 var meta = map[string]*llm.ModelMeta{
 	// Latest models
-	"claude-opus-4-6":           model("Claude Opus 4.6", date(2025, time.May, 31), 200_000, 128_000, true),
-	"claude-sonnet-4-6":         model("Claude Sonnet 4.6", date(2025, time.August, 31), 200_000, 64_000, true),
+	"claude-fable-5":  model("Claude Fable 5", date(2026, time.January, 31), 1_000_000, 128_000, true),
+	"claude-mythos-5": model("Claude Mythos 5", date(2026, time.January, 31), 1_000_000, 128_000, true),
+	"claude-opus-4-8": model("Claude Opus 4.8", date(2026, time.January, 31), 1_000_000, 128_000, true),
+	"claude-sonnet-5": model("Claude Sonnet 5", date(2026, time.January, 31), 1_000_000, 128_000, true),
+
+	"claude-opus-4-7":           model("Claude Opus 4.7", date(2026, time.January, 31), 1_000_000, 128_000, true),
+	"claude-opus-4-6":           model("Claude Opus 4.6", date(2025, time.May, 31), 1_000_000, 128_000, true),
+	"claude-sonnet-4-6":         model("Claude Sonnet 4.6", date(2025, time.May, 31), 1_000_000, 64_000, true),
 	"claude-haiku-4-5":          model("Claude Haiku 4.5", date(2025, time.February, 28), 200_000, 64_000, true),
 	"claude-haiku-4-5-20251001": model("Claude Haiku 4.5", date(2025, time.February, 28), 200_000, 64_000, true),
 
-	// Legacy models
+	// Previous models that remain available
 	"claude-sonnet-4-5":          model("Claude Sonnet 4.5", date(2025, time.January, 31), 200_000, 64_000, true),
 	"claude-sonnet-4-5-20250929": model("Claude Sonnet 4.5", date(2025, time.January, 31), 200_000, 64_000, true),
 
@@ -26,18 +32,6 @@ var meta = map[string]*llm.ModelMeta{
 
 	"claude-opus-4-1":          model("Claude Opus 4.1", date(2025, time.January, 31), 200_000, 32_000, true),
 	"claude-opus-4-1-20250805": model("Claude Opus 4.1", date(2025, time.January, 31), 200_000, 32_000, true),
-
-	"claude-sonnet-4-0":        model("Claude Sonnet 4", date(2025, time.January, 31), 200_000, 64_000, true),
-	"claude-sonnet-4-20250514": model("Claude Sonnet 4", date(2025, time.January, 31), 200_000, 64_000, true),
-
-	"claude-3-7-sonnet-latest":   model("Claude Sonnet 3.7", date(2024, time.October, 31), 200_000, 64_000, true),
-	"claude-3-7-sonnet-20250219": model("Claude Sonnet 3.7", date(2024, time.October, 31), 200_000, 64_000, true),
-
-	"claude-opus-4-0":        model("Claude Opus 4", date(2025, time.January, 31), 200_000, 32_000, true),
-	"claude-opus-4-20250514": model("Claude Opus 4", date(2025, time.January, 31), 200_000, 32_000, true),
-
-	// Anthropic notes a single cutoff date for some Haiku models; we use that date as knowledge cutoff.
-	"claude-3-haiku-20240307": model("Claude Haiku 3", date(2023, time.August, 31), 200_000, 4_000, false),
 }
 
 func model(displayName string, knowledgeCutoff time.Time, contextWindow int, maxOutputTokens int, hasReasoning bool) *llm.ModelMeta {

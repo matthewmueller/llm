@@ -29,10 +29,12 @@ func TestModel(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := gemini.New(e.GeminiKey)
-	m, err := provider.Model(ctx, testModel)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
+	m, err := provider.Model(ctx, model)
 	is.NoErr(err)
 	is.Equal(m.Provider, "gemini")
-	is.True(m.ID == testModel || m.ID == "gemini-2.5-flash")
+	is.True(m.ID == model || m.ID == "models/"+model)
 	is.True(m.Meta != nil)
-	is.Equal(m.Meta.DisplayName, "Gemini 2.5 Flash")
+	is.Equal(m.Meta.DisplayName, "Gemini 3.6 Flash")
 }

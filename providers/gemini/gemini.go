@@ -159,6 +159,11 @@ func (c *Client) Chat(ctx context.Context, req *llm.ChatRequest) iter.Seq2[*llm.
 		// Build config
 		config := &genai.GenerateContentConfig{}
 
+		if req.Schema != nil {
+			config.ResponseMIMEType = "application/json"
+			config.ResponseJsonSchema = req.Schema
+		}
+
 		if systemInstruction != nil {
 			config.SystemInstruction = systemInstruction
 		}

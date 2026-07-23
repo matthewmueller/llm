@@ -145,6 +145,14 @@ func (c *Client) Chat(ctx context.Context, req *llm.ChatRequest) iter.Seq2[*llm.
 			Messages:  messages,
 		}
 
+		if req.Schema != nil {
+			params.OutputConfig = anthropic.OutputConfigParam{
+				Format: anthropic.JSONOutputFormatParam{
+					Schema: req.Schema,
+				},
+			}
+		}
+
 		if len(systemBlocks) > 0 {
 			params.System = systemBlocks
 		}

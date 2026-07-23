@@ -4,7 +4,7 @@ go 1.25.5
 
 require (
 	github.com/JohannesKaufmann/html-to-markdown/v2 v2.5.0
-	github.com/anthropics/anthropic-sdk-go v1.19.0
+	github.com/anthropics/anthropic-sdk-go v1.20.0
 	github.com/caarlos0/env/v11 v11.3.1
 	github.com/livebud/cli v0.0.23
 	github.com/livebud/color v0.0.2

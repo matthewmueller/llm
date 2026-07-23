@@ -2,6 +2,7 @@ package ollama_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -14,8 +15,6 @@ import (
 	"github.com/matthewmueller/llm/providers/ollama"
 )
 
-const testModel = "glm-4.7-flash:latest"
-
 func loadHost(t *testing.T) *url.URL {
 	t.Helper()
 	env, err := env.Load()
@@ -23,13 +22,25 @@ func loadHost(t *testing.T) *url.URL {
 		t.Fatalf("ollama: loading env: %v", err)
 	}
 	if env.OllamaHost == "" {
-		t.Fatal("OLLAMA_HOST not set")
+		t.Skip("OLLAMA_HOST not set")
 	}
 	parsed, err := url.Parse(env.OllamaHost)
 	if err != nil {
 		t.Fatalf("ollama: parsing OLLAMA_HOST: %v", err)
 	}
 	return parsed
+}
+
+func loadModel(t *testing.T) string {
+	t.Helper()
+	e, err := env.Load()
+	if err != nil {
+		t.Fatalf("ollama: loading env: %v", err)
+	}
+	if e.OllamaModel == "" {
+		t.Skip("OLLAMA_MODEL not set")
+	}
+	return e.OllamaModel
 }
 
 func testContext(t *testing.T) context.Context {
@@ -45,17 +56,55 @@ func TestSimpleChat(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := ollama.New(host)
+	model := loadModel(t)
 	client := llm.New(provider)
 	var content strings.Builder
 	for event, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("What is 2+2? Reply with just the number.")),
 	) {
 		is.NoErr(err)
 		content.WriteString(event.Content)
 	}
 	is.True(strings.Contains(content.String(), "4"))
+}
+
+func TestSchemaResponse(t *testing.T) {
+	host := loadHost(t)
+	is := is.New(t)
+	ctx := testContext(t)
+
+	provider := ollama.New(host)
+	model := loadModel(t)
+	client := llm.New(provider)
+	var content strings.Builder
+	for event, err := range client.Chat(ctx,
+		provider.Name(),
+		llm.WithModel(model),
+		llm.WithThinking(llm.ThinkingNone),
+		llm.WithMessage(llm.UserMessage("Set answer to 4.")),
+		llm.WithSchema(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"answer": map[string]any{
+					"type":  "integer",
+					"const": 4,
+				},
+			},
+			"required":             []string{"answer"},
+			"additionalProperties": false,
+		}),
+	) {
+		is.NoErr(err)
+		content.WriteString(event.Content)
+	}
+
+	var response struct {
+		Answer int `json:"answer"`
+	}
+	is.NoErr(json.Unmarshal([]byte(content.String()), &response))
+	is.Equal(response.Answer, 4)
 }
 
 // Define tools as in the Anthropics tests
@@ -79,12 +128,13 @@ func TestToolSingleCall(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := ollama.New(host)
+	model := loadModel(t)
 	lc := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range lc.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("Use the add tool to add 17 and 25, then tell me the result.")),
 		llm.WithTool(addTool),
 	) {
@@ -100,12 +150,13 @@ func TestToolMultipleParallel(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := ollama.New(host)
+	model := loadModel(t)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for res, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(
 			llm.UserMessage("Write a short poem and then call the add tool to add 10 and 5, and the multiply tool to multiply 3 and 4. Give me both results."),
 		),
@@ -126,12 +177,13 @@ func TestToolMultipleSerial(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := ollama.New(host)
+	model := loadModel(t)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for res, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(
 			llm.UserMessage("First use the add tool to add 10 and 5. Then use the multiply tool to multiply the result by 2. Tell me the final answer."),
 		),
@@ -174,12 +226,13 @@ func TestToolMultiTurnGathering(t *testing.T) {
 	})
 
 	provider := ollama.New(host)
+	model := loadModel(t)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for res, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(
 			llm.UserMessage("Use the gather_name tool to get the user's name, then use the gather_city tool to get their city, then use create_greeting to make a personalized greeting. Tell me the greeting."),
 		),
@@ -214,12 +267,13 @@ func TestToolFailOnce(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := ollama.New(host)
+	model := loadModel(t)
 	lc := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range lc.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("Use the title tool to return the title")),
 		llm.WithTool(fetchTitle()),
 	) {

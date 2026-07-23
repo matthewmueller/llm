@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/matthewmueller/llm/internal/batch"
@@ -43,6 +44,7 @@ type ChatRequest struct {
 	Thinking Thinking
 	Tools    []*ToolSchema
 	Messages []*Message
+	Schema   map[string]any
 }
 
 // Provider interface
@@ -92,6 +94,7 @@ type Config struct {
 	Thinking Thinking
 	Tools    []Tool
 	Messages []*Message
+	Schema   map[string]any
 	MaxSteps int
 }
 
@@ -122,6 +125,13 @@ func WithTool(tools ...Tool) Option {
 func WithMessage(messages ...*Message) Option {
 	return func(c *Config) {
 		c.Messages = append(c.Messages, messages...)
+	}
+}
+
+// WithSchema constrains the model response to the given JSON Schema.
+func WithSchema(schema map[string]any) Option {
+	return func(c *Config) {
+		c.Schema = schema
 	}
 }
 
@@ -208,6 +218,7 @@ func (c *Client) Chat(ctx context.Context, provider string, options ...Option) i
 				Thinking: config.Thinking,
 				Tools:    toolSchemas(config.Tools),
 				Messages: messages,
+				Schema:   config.Schema,
 			}
 
 			batch, ctx := batch.New[*Message](ctx)
@@ -311,14 +322,14 @@ type ErrMultipleModels struct {
 }
 
 func (e *ErrMultipleModels) Error() string {
-	matchStr := ""
+	var matchStr strings.Builder
 	for _, m := range e.Matches {
-		matchStr += fmt.Sprintf("- Provider: %q, Model: %q\n", m.Provider, m.ID)
+		matchStr.WriteString(fmt.Sprintf("- Provider: %q, Model: %q\n", m.Provider, m.ID))
 	}
 	if e.Provider == "" {
-		return fmt.Sprintf("llm: multiple models found for %q:\n%s", e.Name, matchStr)
+		return fmt.Sprintf("llm: multiple models found for %q:\n%s", e.Name, matchStr.String())
 	}
-	return fmt.Sprintf("llm: multiple models found for %q from provider %q:\n%s", e.Name, e.Provider, matchStr)
+	return fmt.Sprintf("llm: multiple models found for %q from provider %q:\n%s", e.Name, e.Provider, matchStr.String())
 }
 
 func filterProviders(all []Provider, providers ...string) (filtered []Provider) {

@@ -9,10 +9,14 @@ import (
 	ollama "github.com/ollama/ollama/api"
 )
 
-// https://llm-stats.com/
-// TODO: figure out a good way to keep this up to date
+// https://ollama.com/library
 var meta = map[string]*llm.ModelMeta{
-	"glm-4.7-flash:latest": model("GLM-4.7-Flash", time.Time{}, 128_000, 0, true),
+	"glm-4.7-flash:latest": model("GLM-4.7-Flash", time.Time{}, 198_000, 0, true),
+	"gpt-oss:latest":       model("GPT-OSS 20B", time.Time{}, 128_000, 0, true),
+	"gpt-oss:20b":          model("GPT-OSS 20B", time.Time{}, 128_000, 0, true),
+	"gpt-oss:120b":         model("GPT-OSS 120B", time.Time{}, 128_000, 0, true),
+	"qwen3:32b":            model("Qwen3 32B", time.Time{}, 40_000, 0, true),
+	"qwen3.5:0.8b":         model("Qwen3.5 0.8B", time.Time{}, 256_000, 0, true),
 }
 
 func model(displayName string, knowledgeCutoff time.Time, contextWindow int, maxOutputTokens int, hasReasoning bool) *llm.ModelMeta {

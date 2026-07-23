@@ -29,10 +29,12 @@ func TestModel(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := openai.New(e.OpenAIKey)
-	m, err := provider.Model(ctx, testModel)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
+	m, err := provider.Model(ctx, model)
 	is.NoErr(err)
 	is.Equal(m.Provider, "openai")
-	is.Equal(m.ID, testModel)
+	is.Equal(m.ID, model)
 	is.True(m.Meta != nil)
-	is.Equal(m.Meta.DisplayName, "GPT-5 mini")
+	is.Equal(m.Meta.DisplayName, "GPT-5.4 nano")
 }

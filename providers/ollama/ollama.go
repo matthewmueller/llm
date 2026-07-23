@@ -153,6 +153,15 @@ func (c *Client) Chat(ctx context.Context, req *llm.ChatRequest) iter.Seq2[*llm.
 			},
 		}
 
+		if req.Schema != nil {
+			format, err := json.Marshal(req.Schema)
+			if err != nil {
+				yield(nil, fmt.Errorf("ollama: marshaling response schema: %w", err))
+				return
+			}
+			chatReq.Format = format
+		}
+
 		err := c.oc.Chat(ctx, chatReq, func(resp ollama.ChatResponse) error {
 			chatResp := &llm.ChatResponse{
 				Role:    resp.Message.Role,

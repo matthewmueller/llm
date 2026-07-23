@@ -10,6 +10,36 @@ import (
 
 // https://developers.openai.com/api/docs/models
 var meta = map[string]*llm.ModelMeta{
+	// GPT-5.6
+	"gpt-5.6":       model("GPT-5.6 Sol", date(2026, time.February, 16), 1_050_000, 128_000, true),
+	"gpt-5.6-sol":   model("GPT-5.6 Sol", date(2026, time.February, 16), 1_050_000, 128_000, true),
+	"gpt-5.6-terra": model("GPT-5.6 Terra", date(2026, time.February, 16), 1_050_000, 128_000, true),
+	"gpt-5.6-luna":  model("GPT-5.6 Luna", date(2026, time.February, 16), 1_050_000, 128_000, true),
+
+	// GPT-5.5
+	"gpt-5.5":            model("GPT-5.5", date(2025, time.December, 1), 1_050_000, 128_000, true),
+	"gpt-5.5-2026-04-23": model("GPT-5.5", date(2025, time.December, 1), 1_050_000, 128_000, true),
+
+	// GPT-5.5 Pro
+	"gpt-5.5-pro":            model("GPT-5.5 Pro", date(2025, time.December, 1), 1_050_000, 128_000, true),
+	"gpt-5.5-pro-2026-04-23": model("GPT-5.5 Pro", date(2025, time.December, 1), 1_050_000, 128_000, true),
+
+	// GPT-5.4
+	"gpt-5.4":            model("GPT-5.4", date(2025, time.August, 31), 1_050_000, 128_000, true),
+	"gpt-5.4-2026-03-05": model("GPT-5.4", date(2025, time.August, 31), 1_050_000, 128_000, true),
+
+	// GPT-5.4 Pro
+	"gpt-5.4-pro":            model("GPT-5.4 Pro", date(2025, time.August, 31), 1_050_000, 128_000, true),
+	"gpt-5.4-pro-2026-03-05": model("GPT-5.4 Pro", date(2025, time.August, 31), 1_050_000, 128_000, true),
+
+	// GPT-5.4 mini
+	"gpt-5.4-mini":            model("GPT-5.4 mini", date(2025, time.August, 31), 400_000, 128_000, true),
+	"gpt-5.4-mini-2026-03-17": model("GPT-5.4 mini", date(2025, time.August, 31), 400_000, 128_000, true),
+
+	// GPT-5.4 nano
+	"gpt-5.4-nano":            model("GPT-5.4 nano", date(2025, time.August, 31), 400_000, 128_000, true),
+	"gpt-5.4-nano-2026-03-17": model("GPT-5.4 nano", date(2025, time.August, 31), 400_000, 128_000, true),
+
 	// GPT-5.2
 	"gpt-5.2":            model("GPT-5.2", date(2025, time.August, 31), 400_000, 128_000, true),
 	"gpt-5.2-2025-12-11": model("GPT-5.2", date(2025, time.August, 31), 400_000, 128_000, true),
@@ -22,9 +52,9 @@ var meta = map[string]*llm.ModelMeta{
 	"gpt-5-nano":            model("GPT-5 nano", date(2024, time.May, 31), 400_000, 128_000, true),
 	"gpt-5-nano-2025-08-07": model("GPT-5 nano", date(2024, time.May, 31), 400_000, 128_000, true),
 
-	// GPT-5.2 pro
-	"gpt-5.2-pro":            model("GPT-5.2 pro", date(2025, time.August, 31), 400_000, 128_000, true),
-	"gpt-5.2-pro-2025-12-11": model("GPT-5.2 pro", date(2025, time.August, 31), 400_000, 128_000, true),
+	// GPT-5.2 Pro
+	"gpt-5.2-pro":            model("GPT-5.2 Pro", date(2025, time.August, 31), 400_000, 128_000, true),
+	"gpt-5.2-pro-2025-12-11": model("GPT-5.2 Pro", date(2025, time.August, 31), 400_000, 128_000, true),
 
 	// GPT-5
 	"gpt-5":            model("GPT-5", date(2024, time.September, 30), 400_000, 128_000, true),

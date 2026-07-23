@@ -2,6 +2,7 @@ package gemini_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -13,7 +14,34 @@ import (
 	"github.com/matthewmueller/llm/providers/gemini"
 )
 
-const testModel = "models/gemini-2.5-flash"
+func latestTestModel(provider llm.Provider) (string, error) {
+	models, err := provider.Models(context.Background())
+	if err != nil {
+		return "", fmt.Errorf("gemini: listing test models: %w", err)
+	}
+	var latest *llm.Model
+	for _, model := range models {
+		id := strings.TrimPrefix(model.ID, "models/")
+		if model.Meta == nil ||
+			!strings.Contains(id, "flash") ||
+			strings.Contains(id, "lite") ||
+			strings.Contains(id, "image") ||
+			strings.Contains(id, "live") ||
+			strings.Contains(id, "audio") ||
+			strings.Contains(id, "tts") {
+			continue
+		}
+		if latest == nil ||
+			model.Meta.KnowledgeCutoff.After(latest.Meta.KnowledgeCutoff) ||
+			(model.Meta.KnowledgeCutoff.Equal(latest.Meta.KnowledgeCutoff) && len(model.ID) < len(latest.ID)) {
+			latest = model
+		}
+	}
+	if latest == nil {
+		return "", fmt.Errorf("gemini: no flash test model found")
+	}
+	return latest.ID, nil
+}
 
 func loadEnv(t *testing.T) *env.Env {
 	t.Helper()
@@ -40,17 +68,54 @@ func TestSimpleChat(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := gemini.New(e.GeminiKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	client := llm.New(provider)
 	var content strings.Builder
 	for event, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("What is 2+2? Reply with just the number.")),
 	) {
 		is.NoErr(err)
 		content.WriteString(event.Content)
 	}
 	is.True(strings.Contains(content.String(), "4"))
+}
+
+func TestSchemaResponse(t *testing.T) {
+	e := loadEnv(t)
+	is := is.New(t)
+	ctx := testContext(t)
+
+	provider := gemini.New(e.GeminiKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
+	client := llm.New(provider)
+	var content strings.Builder
+	for event, err := range client.Chat(ctx,
+		provider.Name(),
+		llm.WithModel(model),
+		llm.WithThinking(llm.ThinkingNone),
+		llm.WithMessage(llm.UserMessage("What is 2+2?")),
+		llm.WithSchema(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"answer": map[string]any{"type": "integer"},
+			},
+			"required":             []string{"answer"},
+			"additionalProperties": false,
+		}),
+	) {
+		is.NoErr(err)
+		content.WriteString(event.Content)
+	}
+
+	var response struct {
+		Answer int `json:"answer"`
+	}
+	is.NoErr(json.Unmarshal([]byte(content.String()), &response))
+	is.Equal(response.Answer, 4)
 }
 
 var subtractTool = llm.Func("subtract", "Subtract two numbers", func(ctx context.Context, in struct {
@@ -80,12 +145,14 @@ func TestToolSingleCall(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := gemini.New(e.GeminiKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("Use the subtract tool to subtract 8 from 50, then tell me the result.")),
 		llm.WithTool(subtractTool),
 	) {
@@ -101,12 +168,14 @@ func TestToolMultipleCalls(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := gemini.New(e.GeminiKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("First use the add tool to add 10 and 5. Then use the multiply tool to multiply the result by 2. Tell me the final answer.")),
 		llm.WithTool(addTool),
 		llm.WithTool(multiplyTool),
@@ -146,12 +215,14 @@ func TestToolMultiTurnGathering(t *testing.T) {
 	})
 
 	provider := gemini.New(e.GeminiKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("Use the gather_name tool to get the user's name, then use the gather_city tool to get their city, then use create_greeting to make a personalized greeting. Tell me the greeting.")),
 		llm.WithTool(gatherNameTool),
 		llm.WithTool(gatherCityTool),
@@ -184,12 +255,14 @@ func TestToolFailOnce(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := gemini.New(e.GeminiKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	lc := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range lc.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("Use the title tool to return the title")),
 		llm.WithTool(fetchTitle()),
 	) {

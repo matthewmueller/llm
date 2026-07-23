@@ -31,10 +31,11 @@ func TestModel(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := ollama.New(host)
-	m, err := provider.Model(ctx, testModel)
+	model := loadModel(t)
+	m, err := provider.Model(ctx, model)
 	is.NoErr(err)
 	is.Equal(m.Provider, "ollama")
-	is.Equal(m.ID, testModel)
+	is.Equal(m.ID, model)
 	is.True(m.Meta != nil)
-	is.Equal(m.Meta.DisplayName, "GLM-4.7-Flash")
+	is.Equal(m.Meta.DisplayName, "Qwen3.5 0.8B")
 }

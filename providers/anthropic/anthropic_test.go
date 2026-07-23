@@ -2,6 +2,7 @@ package anthropic_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -13,7 +14,27 @@ import (
 	"github.com/matthewmueller/llm/providers/anthropic"
 )
 
-const testModel = `claude-haiku-4-5-20251001`
+func latestTestModel(provider llm.Provider) (string, error) {
+	models, err := provider.Models(context.Background())
+	if err != nil {
+		return "", fmt.Errorf("anthropic: listing test models: %w", err)
+	}
+	var latest *llm.Model
+	for _, model := range models {
+		if model.Meta == nil || !strings.Contains(model.ID, "haiku") {
+			continue
+		}
+		if latest == nil ||
+			model.Meta.KnowledgeCutoff.After(latest.Meta.KnowledgeCutoff) ||
+			(model.Meta.KnowledgeCutoff.Equal(latest.Meta.KnowledgeCutoff) && len(model.ID) < len(latest.ID)) {
+			latest = model
+		}
+	}
+	if latest == nil {
+		return "", fmt.Errorf("anthropic: no haiku test model found")
+	}
+	return latest.ID, nil
+}
 
 func loadEnv(t *testing.T) *env.Env {
 	t.Helper()
@@ -40,17 +61,54 @@ func TestSimpleChat(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := anthropic.New(e.AnthropicKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	lc := llm.New(provider)
 	content := new(strings.Builder)
 	for event, err := range lc.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("What is 2+2? Reply with just the number.")),
 	) {
 		is.NoErr(err)
 		content.WriteString(event.Content)
 	}
 	is.True(strings.Contains(content.String(), "4"))
+}
+
+func TestSchemaResponse(t *testing.T) {
+	e := loadEnv(t)
+	is := is.New(t)
+	ctx := testContext(t)
+
+	provider := anthropic.New(e.AnthropicKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
+	client := llm.New(provider)
+	var content strings.Builder
+	for event, err := range client.Chat(ctx,
+		provider.Name(),
+		llm.WithModel(model),
+		llm.WithThinking(llm.ThinkingNone),
+		llm.WithMessage(llm.UserMessage("What is 2+2?")),
+		llm.WithSchema(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"answer": map[string]any{"type": "integer"},
+			},
+			"required":             []string{"answer"},
+			"additionalProperties": false,
+		}),
+	) {
+		is.NoErr(err)
+		content.WriteString(event.Content)
+	}
+
+	var response struct {
+		Answer int `json:"answer"`
+	}
+	is.NoErr(json.Unmarshal([]byte(content.String()), &response))
+	is.Equal(response.Answer, 4)
 }
 
 var addTool = llm.Func("add", "Add two numbers together", func(ctx context.Context, in struct {
@@ -73,12 +131,14 @@ func TestToolSingleCall(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := anthropic.New(e.AnthropicKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	lc := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range lc.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("Use the add tool to add 17 and 25, then tell me the result.")),
 		llm.WithTool(addTool),
 	) {
@@ -94,12 +154,14 @@ func TestToolMultipleParallel(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := anthropic.New(e.AnthropicKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for res, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(
 			llm.UserMessage("Write a short poem and then call the add_tool to add 10 and 5, and the multiply_tool to multiply 3 and 4. Give me both results."),
 		),
@@ -120,12 +182,14 @@ func TestToolMultipleSerial(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := anthropic.New(e.AnthropicKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for res, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(
 			llm.UserMessage("First use the add tool to add 10 and 5. Then use the multiply tool to multiply the result by 2. Tell me the final answer."),
 		),
@@ -168,12 +232,14 @@ func TestToolMultiTurnGathering(t *testing.T) {
 	})
 
 	provider := anthropic.New(e.AnthropicKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	client := llm.New(provider)
 
 	content := new(strings.Builder)
 	for res, err := range client.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(
 			llm.UserMessage("Use the gather_name tool to get the user's name, then use the gather_city tool to get their city, then use create_greeting to make a personalized greeting. Tell me the greeting."),
 		),
@@ -208,12 +274,14 @@ func TestToolFailOnce(t *testing.T) {
 	ctx := testContext(t)
 
 	provider := anthropic.New(e.AnthropicKey)
+	model, err := latestTestModel(provider)
+	is.NoErr(err)
 	lc := llm.New(provider)
 
 	content := new(strings.Builder)
 	for event, err := range lc.Chat(ctx,
 		provider.Name(),
-		llm.WithModel(testModel),
+		llm.WithModel(model),
 		llm.WithMessage(llm.UserMessage("Use the title tool to return the title")),
 		llm.WithTool(fetchTitle()),
 	) {
