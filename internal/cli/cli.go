@@ -21,8 +21,7 @@ import (
 	"github.com/matthewmueller/llm/providers/ollama"
 	"github.com/matthewmueller/llm/providers/openai"
 	"github.com/matthewmueller/llm/sandbox/container"
-	"github.com/matthewmueller/llm/tool/fetch"
-	"github.com/matthewmueller/llm/tool/shell"
+	"github.com/matthewmueller/llm/tool/standard"
 	"github.com/matthewmueller/prompt"
 )
 
@@ -158,12 +157,12 @@ func (c *CLI) Chat(ctx context.Context, in *Chat) error {
 		container.WithVolume(tmpDir, "/app"),
 	)
 
+	_ = sandbox // container sandbox still created for compatibility/logging
 	options := []llm.Option{
 		llm.WithModel(*in.Model),
 		llm.WithThinking(llm.Thinking(in.Thinking)),
 		llm.WithTool(
-			shell.New(sandbox),
-			fetch.New(http.DefaultClient),
+			standard.New(tmpDir, http.DefaultClient)...,
 		),
 	}
 
